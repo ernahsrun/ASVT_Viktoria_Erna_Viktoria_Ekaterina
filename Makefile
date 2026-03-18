@@ -38,7 +38,7 @@ quadr.o: quadr.c
 	gcc -g -c quadr.c -o quadr.o -lm
 
 quadr_test: quadr_test.o quadr.o
-	gcc -g -o quadr_test quadr_test.o quadr.o -lm
+	gcc -g -o quadr_test quadr_test.o quadr.o -lm -lgmp
 
 # ---
 
