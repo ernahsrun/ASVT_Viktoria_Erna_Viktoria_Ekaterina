@@ -23,5 +23,17 @@ add_test: add_test.o add.a
 
 # ---
 
-test: add_test
-	./add_test
+test: add_test list_test
+
+# --- list
+list.o: list.h list.c
+	gcc -g -c list.c -o list.o
+
+list.a: list.o
+	ar rc list.a list.o
+
+list_test.o: list_test.c
+	gcc -g -c list_test.c -o list_test.o
+
+list_test: list_test.o list.a
+	gcc -g -static -o list_test list_test.o list.a
