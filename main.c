@@ -16,50 +16,55 @@ typedef struct {
 
 CPU* cpu_init(void) {
     CPU* cpu = malloc(sizeof(CPU));
-    if (cpu == NULL) {
-        return NULL;
-    }
+    if (cpu == NULL) return NULL;
     memset(cpu, 0, sizeof(CPU));
-
     cpu->pc = 0x0;
     cpu->is_running = true;
-
-    cpu->regs[0] = 0; 
-    
     return cpu;
 }
 
-void cpu_write_reg(CPU* cpu, int reg_num, uint32_t value) {
-    if (reg_num < 0 || reg_num >= REG_COUNT) return;
-    if (reg_num == 0) return;
-    cpu->regs[reg_num] = value;
+uint32_t mem_read_u32(CPU* cpu, uint32_t addr) {
+
+    if (addr >= MEMORY_SIZE || (addr + 3) >= MEMORY_SIZE) {
+        printf("Ошибка: Попытка чтения за пределами памяти по адресу 0x%X\n", addr);
+        cpu->is_running = false;
+        return 0;
+    }
+
+    return *((uint32_t*)&cpu->memory[addr]);
 }
 
-uint32_t cpu_read_reg(CPU* cpu, int reg_num) {
-    if (reg_num < 0 || reg_num >= REG_COUNT) return 0;
-    if (reg_num == 0) return 0; // Чтение из x0 всегда возвращает 0
-    return cpu->regs[reg_num];
+void execute(CPU* cpu, uint32_t instr) {
+    printf("Исполнение инструкции: 0x%08X (Текущий PC после сдвига: 0x%X)\n", instr, cpu->pc);
+
+    if (cpu->pc >= 12) { 
+        cpu->is_running = false;
+    }
 }
 
-void cpu_free(CPU* cpu) {
-    free(cpu);
+void run_emulator(CPU* cpu) {
+    while (cpu->is_running) {
+        uint32_t instr = mem_read_u32(cpu, cpu->pc);
+
+        if (!cpu->is_running) break;
+
+        cpu->pc += 4;
+        execute(cpu, instr);
+    }
 }
 
 int main(void) {
     CPU* my_cpu = cpu_init();
-    if (my_cpu == NULL) {
-        return 1;
-    }
+    if (my_cpu == NULL) return 1;
 
-    printf("PC: 0x%X\n", my_cpu->pc);
-    printf("Is running: %s\n", my_cpu->is_running ? "true" : "false");
+    uint32_t test_code[] = {0x11223344, 0x55667788, 0x99AABBCC};
+    memcpy(my_cpu->memory, test_code, sizeof(test_code));
 
-    cpu_write_reg(my_cpu, 0, 100);
-    printf("Reg x0 value: %u\n", cpu_read_reg(my_cpu, 0));
+    printf("--- Запуск эмулятора ---\n");
+    run_emulator(my_cpu);
+    printf("--- Эмулятор остановлен ---\n");
+    printf("Финальный PC: 0x%X\n", my_cpu->pc);
 
-    cpu_write_reg(my_cpu, 1, 42);
-    printf("Reg x1 value: %u\n", cpu_read_reg(my_cpu, 1));
-
-    cpu_free(my_cpu);
+    free(my_cpu);
     return 0;
 }
